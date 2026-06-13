@@ -49,20 +49,7 @@ async def scan_receipt(file: UploadFile = File(...), db: Session = Depends(get_d
         "date": transaction.date,
         "category": transaction.category
     }
-    
-@app.get("/expenses/summary", response_model=List[CategorySummary])
-def get_expense_summary(db: Session = Depends(get_db)):
-    results = db.query(
-        models.Transaction.category,
-        func.sum(models.Transaction.amount).label("total"),
-        func.count(models.Transaction.id).label("count")
-    ).group_by(models.Transaction.category)\
-        .order_by(func.sum(models.Transaction.amount).desc())\
-        .all()
-    
-    return[{"category":r[0],"total":round(r[1] or 0, 2),"count":r[2] }
-           for r in results
-           ]
+
     
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")   
 @app.post("/auth/register")
@@ -84,7 +71,7 @@ def login(user: UserCreate, db: Session = Depends(get_db)):
     db_user = db.query(models.User).filter(models.User.email == user.email).first()
     if not db_user or not verify_password(user.password, db_user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    token = create_token({"user_id": db_user.id})
+    token = create_token({"sub": str(db_user.id)})
     return {"access_token": token, "token_type": "bearer"}
 
 @app.post("/receipts/scan")

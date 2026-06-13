@@ -24,13 +24,8 @@ def create_token(data:dict)->str:
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
-def decode_token(token:str)->dict:
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        return payload
-    except JWTError:
-        return None
-
+def decode_token(token: str) -> dict:
+    return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
 def get_current_user(token: str= Depends(oauth2_scheme)):
      try:
          payload= decode_token(token)
@@ -38,5 +33,5 @@ def get_current_user(token: str= Depends(oauth2_scheme)):
          if user_id is None:
              raise HTTPException(status_code=401, detail="Invalid token")
          return int(user_id)
-     except JWTError:
+     except (JWTError, AttributeError):
             raise HTTPException(status_code=401, detail="Invalid token")   
